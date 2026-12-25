@@ -3,6 +3,7 @@
 //
 // This is a plain .js file, not a .web.js file: the website and its visitors cannot call it.
 // No e-mail is sent and no money moves. test4 makes a real booking row and removes it at the end.
+// The Run button works on the sandbox data: when it has no trips at all, test4 makes a temporary one and removes it.
 // Never returned: secret values, link keys, form tokens, customer data.
 import wixData from 'wix-data';
 import { canMakeKeys, loadBalanceView } from 'backend/payments/balance';
@@ -17,6 +18,8 @@ import { isFromToday } from 'backend/shared/format';
 const TEST_COUPON = 'TEST10';
 // Rows with this address are made by test4 only, and only they are removed.
 const TEST_EMAIL = 'lilika-test-run@example.com';
+const TEST_TRIP = 'TEST AUTOMATIQUE';
+const TEST_SLUG = 'test-automatique-ne-pas-publier';
 
 function newReport(name) {
   const steps = [];
@@ -81,6 +84,30 @@ export async function test3Systempay() {
   return finish();
 }
 
+// Only used when the Trips collection has no published trip at all, which is the case of the sandbox and never of the site.
+async function makeTestTrip() {
+  const start = new Date(Date.now() + 120 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const trip = await wixData.insert(
+    'Trips',
+    { title: TEST_TRIP, slug: TEST_SLUG, startDate: start, endDate: start, totalPlaces: 5, manualPlacesTaken: 0, placesBooked: 0, published: true },
+    { suppressAuth: true }
+  );
+  const option = await wixData.insert('TripOptions', { trip: trip._id, label: 'Test', price: 100, sortOrder: 1 }, { suppressAuth: true });
+  return { trip, option };
+}
+
+async function removeTestTrips() {
+  const { items } = await wixData.query('Trips').eq('slug', TEST_SLUG).limit(20).find({ suppressAuth: true });
+  for (const trip of items.filter((item) => item.title === TEST_TRIP)) {
+    const options = await wixData.query('TripOptions').eq('trip', trip._id).limit(20).find({ suppressAuth: true });
+    for (const option of options.items) {
+      await wixData.remove('TripOptions', option._id, { suppressAuth: true });
+    }
+    await wixData.remove('Trips', trip._id, { suppressAuth: true });
+  }
+  return items.length;
+}
+
 async function removeTestRows() {
   const { items } = await wixData.query('Bookings').eq('leadEmail', TEST_EMAIL).limit(50).find({ suppressAuth: true });
   for (const booking of items) {
@@ -100,6 +127,7 @@ export async function test4FullCardBooking() {
   let trip;
   let option;
   let link;
+  let madeTrip = false;
   const go =
     (await step('test mode', async () => need((await getConfig()).mode === 'TEST', 'only runs when SYSTEMPAY_MODE is TEST'))) &&
     (await step('find an open trip', async () => {
@@ -112,6 +140,11 @@ export async function test4FullCardBooking() {
           [option] = options.items;
           return item.title;
         }
+      }
+      if (items.length === 0) {
+        madeTrip = true;
+        ({ trip, option } = await makeTestTrip());
+        return 'the sandbox has no trips, a temporary one was made';
       }
       throw new Error(`no published future trip with a price and a free place (${items.length} published trips)`);
     }));
@@ -141,6 +174,9 @@ export async function test4FullCardBooking() {
     } finally {
       await step('remove the test booking', async () => `${await removeTestRows()} removed`);
     }
+  }
+  if (madeTrip) {
+    await step('remove the temporary trip', async () => `${await removeTestTrips()} removed`);
   }
   return finish();
 }
