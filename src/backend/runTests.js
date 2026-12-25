@@ -8,7 +8,8 @@
 import wixData from 'wix-data';
 import { canMakeKeys, loadBalanceView } from 'backend/payments/balance';
 import { clearConfigCache, getConfig } from 'backend/payments/systempayConfig';
-import { startCardPayment, testConnection } from 'backend/payments/systempay';
+import { confirmCardReturn, newOrderId, startCardPayment, testConnection } from 'backend/payments/systempay';
+import { hmacSha256Hex } from 'backend/payments/sha256';
 import { loadCoupon } from 'backend/bookings/coupons';
 import { allowedMethods, saveBooking } from 'backend/bookings/bookingCreate';
 import { getPlacesLeft, syncPlacesBooked, withLivePlaces } from 'backend/bookings/places';
@@ -111,6 +112,10 @@ async function removeTestTrips() {
 async function removeTestRows() {
   const { items } = await wixData.query('Bookings').eq('leadEmail', TEST_EMAIL).limit(50).find({ suppressAuth: true });
   for (const booking of items) {
+    const payments = await wixData.query('Payments').eq('booking', booking._id).limit(50).find({ suppressAuth: true });
+    for (const payment of payments.items) {
+      await wixData.remove('Payments', payment._id, { suppressAuth: true });
+    }
     const people = await wixData.query('Participants').eq('booking', booking._id).limit(50).find({ suppressAuth: true });
     for (const person of people.items) {
       await wixData.remove('Participants', person._id, { suppressAuth: true });
@@ -121,7 +126,22 @@ async function removeTestRows() {
   return items.length;
 }
 
-/** The whole way up to the card form: booking with TEST10, card page, balance page. The test booking is then removed. */
+// What the card form sends after an accepted test card, signed the way Systempay signs it.
+async function acceptedAnswer(reference, cents) {
+  const config = await getConfig();
+  const uuid = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  const orderDetails = { orderId: newOrderId(reference), mode: config.mode, orderCurrency: 'EUR', orderTotalAmount: cents };
+  const rawAnswer = JSON.stringify({
+    _type: 'V4/Payment',
+    shopId: config.shopId,
+    orderStatus: 'PAID',
+    orderDetails,
+    transactions: [{ _type: 'V4/PaymentTransaction', uuid, status: 'PAID', operationType: 'DEBIT', amount: cents, currency: 'EUR', orderDetails: null }]
+  });
+  return { rawAnswer, hash: hmacSha256Hex(config.hmacKey, rawAnswer), hashAlgorithm: 'sha256_hmac' };
+}
+
+/** The whole way: booking with TEST10, card page, balance page, accepted payment recorded. The test rows are then removed. */
 export async function test4FullCardBooking() {
   const { step, finish } = newReport('4 full card booking');
   let trip;
@@ -169,6 +189,17 @@ export async function test4FullCardBooking() {
         await step('balance page', async () => {
           const view = await loadBalanceView(link);
           need(view.canPayByCard, 'no card button on the balance page');
+        });
+        await step('an accepted payment is recorded, and only once', async () => {
+          const find = async () => (await wixData.query('Bookings').eq('reference', link.reference).limit(1).find({ suppressAuth: true })).items[0];
+          const before = await find();
+          const request = { ...link, ...(await acceptedAnswer(link.reference, Math.round(before.dueNow * 100))) };
+          const first = await confirmCardReturn(request, { sendEmails: false });
+          need(first.outcome === 'paid', `the payment was not recorded, outcome ${first.outcome}`);
+          await confirmCardReturn(request, { sendEmails: false });
+          const after = await find();
+          need(Math.abs(after.amountPaid - before.dueNow) < 0.005, `amount paid ${after.amountPaid} instead of ${before.dueNow}`);
+          return `status ${after.status}`;
         });
       }
     } finally {

@@ -5,12 +5,13 @@
 //  2. The customer types the card in Systempay's own form (the card number never touches this site).
 //  3. A payment is recorded as received only from an answer that Systempay itself confirms:
 //       - processIpn: the server notification (IPN), signed with the REST password (kr-hash), or
-//       - confirmCardReturn: when the customer comes back to the site, the answer signed with the HMAC key is checked
-//         and then Systempay is asked directly about the order (Order/Get), as a safety net if the notification is late.
+//       - confirmCardReturn: when the card form is finished, its answer is signed by Systempay with the HMAC key (only
+//         Systempay and this server know it). Signature checked, the payment is recorded at once. If that answer holds no
+//         usable payment, Systempay is asked about the order (Order/Get, at most once a minute as its documentation says).
 //     Both end in recordOnlinePayment, which records a transaction only once.
 // Secrets and card data are never logged.
 import { fetch } from 'wix-fetch';
-import { PAYMENTS, TRIPS, getLead, getRow } from 'backend/bookings/bookingData';
+import { TRIPS, getLead, getRow } from 'backend/bookings/bookingData';
 import { findBookingByLink, amountDue, stateOf, loadBalanceView, sameText } from 'backend/payments/balance';
 import { recordOnlinePayment } from 'backend/payments/payments';
 import { getConfig, API_BASE, STATIC_BASE } from 'backend/payments/systempayConfig';
@@ -197,7 +198,7 @@ export function acceptedTransactions(answer) {
  * Records every accepted payment of an answer that Systempay confirmed. `onlyReference` limits it to one booking.
  * Returns what happened for each: 'recorded', 'already_recorded', 'unknown_booking' or 'skipped'.
  */
-export async function settleAnswer(config, answer, onlyReference = '') {
+export async function settleAnswer(config, answer, onlyReference = '', { sendEmails = true } = {}) {
   const results = [];
   if (answer && answer.shopId && String(answer.shopId) !== config.shopId) {
     debugLog('systempay', 'answer ignored: it is for another shop');
@@ -213,7 +214,7 @@ export async function settleAnswer(config, answer, onlyReference = '') {
       debugLog('systempay', 'accepted payment skipped: wrong mode', { answerMode: payment.mode, siteMode: config.mode });
       results.push('skipped');
     } else {
-      const done = await recordOnlinePayment({ reference, transactionUuid: payment.uuid, amountCents: payment.amountCents, mode: config.mode });
+      const done = await recordOnlinePayment({ reference, transactionUuid: payment.uuid, amountCents: payment.amountCents, mode: config.mode, sendEmails });
       debugLog('systempay', 'accepted payment handled', { outcome: done.outcome, mode: config.mode });
       results.push(done.outcome);
     }
@@ -292,7 +293,14 @@ export async function processIpn(fields = {}) {
  * Asks Systempay itself about an order and records its accepted payments. Returns
  * { asked: false } when Systempay did not answer, else { asked: true, paid } (paid: an accepted payment exists).
  */
+const ORDER_GET_EVERY_MS = 60 * 1000;
+const askedAt = new Map(); // order number -> last time Systempay was asked about it
+
 async function reconcileOrder(config, orderId, reference) {
+  if (Date.now() - (askedAt.get(orderId) || 0) < ORDER_GET_EVERY_MS) {
+    return { asked: false, paid: false };
+  }
+  askedAt.set(orderId, Date.now());
   const result = await callApi(config, 'Order/Get', { orderId });
   if (!result.ok) {
     return { asked: false, paid: false };
@@ -304,12 +312,12 @@ async function reconcileOrder(config, orderId, reference) {
 }
 
 /**
- * Called by the card page once the form says the payment is finished. The answer of the browser is only a hint: it is
- * checked with the HMAC key, then Systempay is asked directly. Returns { outcome, view }:
+ * Called by the card page once the form says the payment is finished. The answer comes through
+ * the browser but is signed by Systempay: once the signature is checked, its payment is recorded. Returns { outcome, view }:
  *   'paid' (recorded), 'waiting' (accepted but not yet confirmed to us: ask again in a few seconds),
  *   'refused' (the card was refused) or 'invalid' (the answer cannot be trusted).
  */
-export async function confirmCardReturn(request = {}) {
+export async function confirmCardReturn(request = {}, { sendEmails = true } = {}) {
   const booking = await findBookingByLink(request);
   const config = await getConfig();
   if (!config.ready) {
@@ -338,17 +346,25 @@ export async function confirmCardReturn(request = {}) {
     return { outcome: 'refused', view: await loadBalanceView(request) };
   }
 
-  // Already recorded by the server notification?
+  // Records the payment, or finds it already recorded by the server notification.
   let paid = false;
-  for (const payment of acceptedTransactions(answer)) {
-    if (/^[0-9a-f]{16,64}$/i.test(payment.uuid) && (await getRow(PAYMENTS, `sp-${payment.uuid.toLowerCase()}`))) {
-      paid = true;
-    }
+  let results = [];
+  try {
+    results = await settleAnswer(config, answer, reference, { sendEmails });
+    paid = results.some((outcome) => outcome === 'recorded' || outcome === 'already_recorded');
+  } catch (error) {
+    // The page asks again in a few seconds.
+    console.error('[systempay] an accepted payment could not be recorded', (error && error.message) || error);
+    results = ['error'];
   }
-  if (!paid) {
+  if (!paid && !results.includes('error')) {
+    debugLog('systempay', 'the signed answer holds no payment to record', {
+      results,
+      transactions: (Array.isArray(answer.transactions) ? answer.transactions : []).map((one) => `${one && one.status}/${one && one.operationType}`)
+    });
     const reconciled = await reconcileOrder(config, orderId, reference);
     paid = reconciled.paid;
   }
-  debugLog('systempay', 'card return handled', { bookingId: booking._id, paid });
+  debugLog('systempay', 'card return handled', { bookingId: booking._id, paid, results });
   return { outcome: paid ? 'paid' : 'waiting', view: await loadBalanceView(request) };
 }

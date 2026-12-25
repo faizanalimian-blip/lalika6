@@ -6,6 +6,11 @@
 // This element has NO shadow root on purpose: the Systempay form looks for its place in the page itself.
 // Every rule of its style starts with `lilika-pay`, and every class starts with `lk-`, so nothing leaks in or out.
 // The card number is typed in Systempay's own fields: it never reaches this code, the page code or the server.
+//
+// With the attribute `embedded` it is the card form inside the booking form (lilika-booking): no title, no trip, no link,
+// and the end of the payment is told with the event `cardDone` { outcome: 'paid' | 'pending' | 'nothing_due' }.
+// lilika-booking.js carries a copy of this file: after a change here, copy it again (see the end of that file).
+//
 // All texts are customer facing French, without long dashes.
 const TAG = 'lilika-pay';
 
@@ -13,7 +18,7 @@ const TAG = 'lilika-pay';
 // The secret key, the reference, the form token and the card answer are never logged. Set DEBUG to false to silence them.
 const DEBUG = true;
 // Tells which version of the code runs on the test site. Change it when the code changes.
-const BUILD = '2026-12-25 card payment';
+const BUILD = '2026-12-25 same page';
 const debug = (...args) => {
   if (DEBUG) {
     console.log('[debug pay element]', ...args);
@@ -96,6 +101,10 @@ lilika-pay .lk-btn.lk-secondary { background: #fff; color: var(--orange-dark); }
 lilika-pay .lk-btn.lk-secondary:hover { color: #fff; }
 lilika-pay .lk-btn:focus-visible, lilika-pay .lk-link:focus-visible { outline: 3px solid rgba(219, 116, 20, 0.45); outline-offset: 2px; }
 lilika-pay .lk-link { color: var(--orange-dark); font-weight: 600; }
+lilika-pay .kr-smart-form { width: 100% !important; max-width: 100%; }
+lilika-pay[embedded] .lk-wrap { max-width: none; padding: 0; }
+lilika-pay[embedded] .lk-panel { box-shadow: none; border-radius: 0; padding: 0; background: none; }
+lilika-pay[embedded] .lk-wrap h2 { font-size: 22px; }
 lilika-pay .lk-loading { text-align: center; color: var(--muted); padding: 40px 0; }
 @media (max-width: 520px) {
   lilika-pay .lk-wrap { padding: 16px 12px 32px; }
@@ -335,6 +344,15 @@ class LilikaPay extends HTMLElement {
     this._pump();
   }
 
+  get _embedded() {
+    return this.hasAttribute('embedded');
+  }
+
+  _tellDone(outcome) {
+    debug('told the booking form:', outcome);
+    this.dispatchEvent(new CustomEvent('cardDone', { detail: { outcome } }));
+  }
+
   _errorText(error) {
     return error && typeof error.message === 'string' && error.message ? error.message : DEFAULT_ERROR;
   }
@@ -371,6 +389,11 @@ class LilikaPay extends HTMLElement {
     try {
       this._data = await this._rpc('getCardForm', {});
       debug('form token received, mode:', this._data.mode, '| kind:', this._data.kind);
+      if (this._embedded && this._data.kind === 'balance') {
+        // The first payment is already recorded: the booking form must never ask for the balance in its place.
+        this._tellDone('nothing_due');
+        return;
+      }
       this._renderForm(this._data);
       await this._showCardForm(this._data);
     } catch (error) {
@@ -378,6 +401,8 @@ class LilikaPay extends HTMLElement {
       debug('could not start:', message);
       if (message.startsWith(INVALID_PREFIX)) {
         this._showMessage('Lien non valide', message, true);
+      } else if (this._embedded && message.includes("n'attend plus de règlement")) {
+        this._tellDone('nothing_due');
       } else if (message.includes("n'attend plus de règlement")) {
         this._showMessage('Rien à régler', message, false, false, true);
       } else {
@@ -457,6 +482,10 @@ class LilikaPay extends HTMLElement {
     const KR = await this._loadKrypton(data);
     if (!this._handlersSet) {
       this._handlersSet = true;
+      if (typeof KR.removeEventCallbacks === 'function') {
+        // Another card form was open earlier on this page: its callbacks must not answer for this one.
+        await KR.removeEventCallbacks();
+      }
       await KR.onSubmit((response) => this._onSubmit(response));
       await KR.onError((error) => debug('form message, code:', error && error.errorCode));
     }
@@ -505,6 +534,8 @@ class LilikaPay extends HTMLElement {
     }
     this._busy = true;
     clearTimeout(this._expiry);
+    // Told before the check, so a refresh during the check never shows a second card form.
+    this.dispatchEvent(new CustomEvent('cardAccepted'));
     this._confirm({ rawAnswer: response.rawClientAnswer, hash: response.hash, hashAlgorithm: response.hashAlgorithm });
     return false;
   }
@@ -527,7 +558,9 @@ class LilikaPay extends HTMLElement {
     }
     this._busy = false;
     await this._removeForms();
-    if (last && last.outcome === 'paid') {
+    if (this._embedded && (!last || last.outcome === 'paid' || last.outcome === 'waiting')) {
+      this._tellDone(last && last.outcome === 'paid' ? 'paid' : 'pending');
+    } else if (last && last.outcome === 'paid') {
       this._renderPaid(last.view);
     } else if (last && last.outcome === 'refused') {
       this._showMessage('Paiement non abouti', "Votre paiement n'a pas abouti et rien n'a été débité. Vous pouvez réessayer avec une autre carte.", true, true);
@@ -578,6 +611,13 @@ class LilikaPay extends HTMLElement {
       data.mode === 'TEST'
         ? '<p class="lk-notice" role="status"><strong>Mode test.</strong> Aucun montant ne sera débité : utilisez une carte de test.</p>'
         : '';
+    const card = `${test}
+        <div id="lilika-pay-form"><div class="kr-smart-form" kr-card-form-expanded></div></div>
+        <p class="lk-hint">Le paiement est traité par Systempay. Vos coordonnées bancaires sont saisies chez eux et ne passent jamais par ce site.</p>`;
+    if (this._embedded) {
+      this._main.innerHTML = `<div class="lk-panel">${card}</div>`;
+      return;
+    }
     this._main.innerHTML = `<h2>Payer par carte</h2>
       <p class="lk-sub">${hello} le règlement de la réservation <strong>${esc(data.reference)}</strong>.</p>
       <div class="lk-panel">
@@ -587,9 +627,7 @@ class LilikaPay extends HTMLElement {
       </div>
       <div class="lk-panel">
         <h3>Paiement sécurisé</h3>
-        ${test}
-        <div id="lilika-pay-form"><div class="kr-smart-form" kr-card-form-expanded></div></div>
-        <p class="lk-hint">Le paiement est traité par Systempay. Vos coordonnées bancaires sont saisies chez eux et ne passent jamais par ce site.</p>
+        ${card}
       </div>`;
     this._focusTitle();
   }

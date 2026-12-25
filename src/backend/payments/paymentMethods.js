@@ -40,7 +40,7 @@ export const FALLBACK_INSTRUCTIONS = 'Lilika vous communique très prochainement
 // With a RIB uploaded, a transfer needs no "we will contact you": the customer downloads the RIB.
 export const RIB_INSTRUCTIONS = 'Indiquez votre référence de réservation en libellé du virement.';
 
-export const CARD_INSTRUCTIONS = 'Vous payez tout de suite en ligne, sur une page sécurisée.';
+export const CARD_INSTRUCTIONS = 'Vous payez juste après, en toute sécurité, sans quitter cette page.';
 
 export function instructionsFor(settings, method) {
   if (method === 'card') {

@@ -125,7 +125,7 @@ const euros = (value) => `${value.toFixed(2).replace('.', ',')} €`;
  * Money that was really taken is never thrown away: when the booking cannot take it (cancelled, already paid, more
  * than what is left) the payment is still written down, with a note for Caroline that says it must be refunded.
  */
-export async function recordOnlinePayment({ reference, transactionUuid, amountCents, mode = '' }) {
+export async function recordOnlinePayment({ reference, transactionUuid, amountCents, mode = '', sendEmails = true }) {
   const uuid = String(transactionUuid || '').toLowerCase();
   const cents = Number(amountCents);
   if (!UUID_PATTERN.test(uuid) || !Number.isInteger(cents) || cents <= 0) {
@@ -216,7 +216,7 @@ export async function recordOnlinePayment({ reference, transactionUuid, amountCe
     console.error('[payments] a card payment needs a look from Caroline (see the note of the payment)', { bookingId: booking._id });
   }
 
-  if (applies && trip) {
+  if (applies && trip && sendEmails) {
     const lead = await getLead(updated);
     await sendPaymentReceivedEmail({ booking: updated, trip, lead, amount: received, method: 'card' });
   }

@@ -2,6 +2,8 @@ import wixLocation from 'wix-location-frontend';
 import { getBookingConfig, createBooking } from 'backend/bookings/bookings.web';
 import { getQuote } from 'backend/bookings/pricing.web';
 import { joinWaitlist } from 'backend/bookings/waitlist.web';
+import { getCardForm, confirmCardPayment } from 'backend/payments/systempay.web';
+import { getBalance } from 'backend/payments/balance.web';
 
 // Bridge between the page "Réservation" (/reservation?trip=<slug>) and the custom element
 // <lilika-booking> (public/custom-elements/lilika-booking.js). The element draws every step;
@@ -34,7 +36,11 @@ const ACTIONS = {
   getConfig: ({ slug }) => getBookingConfig(slug),
   getQuote: (payload) => getQuote(payload),
   createBooking: (payload) => createBooking(payload),
-  joinWaitlist: (payload) => joinWaitlist(payload)
+  joinWaitlist: (payload) => joinWaitlist(payload),
+  // Card payment inside the booking form: the same calls as the card page (public/payPage.js).
+  getCardForm: ({ reference, key }) => getCardForm({ reference, key }),
+  confirm: ({ reference, key, rawAnswer, hash, hashAlgorithm }) => confirmCardPayment({ reference, key, rawAnswer, hash, hashAlgorithm }),
+  getBalance: ({ reference, key }) => getBalance({ reference, key })
 };
 
 // On the test site (?rc=test-site) the next page must be opened on the test site too.
