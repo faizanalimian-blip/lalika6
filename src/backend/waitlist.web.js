@@ -1,4 +1,5 @@
 import { Permissions, webMethod } from 'wix-web-module';
+import { answer } from 'backend/answer';
 import wixData from 'wix-data';
 
 // Collections (see CMS_SCHEMA.md): Trips, Waitlist
@@ -11,7 +12,7 @@ function clean(value) {
 }
 
 /** Adds someone to the waitlist of a full trip. Phone is optional. */
-export const joinWaitlist = webMethod(Permissions.Anyone, async (request = {}) => {
+export const joinWaitlist = webMethod(Permissions.Anyone, async (request = {}) => answer(async () => {
   const name = clean(request.name);
   const email = clean(request.email).toLowerCase();
   const phone = clean(request.phone);
@@ -42,4 +43,4 @@ export const joinWaitlist = webMethod(Permissions.Anyone, async (request = {}) =
 
   await wixData.insert(WAITLIST, { trip: trip._id, name, email, phone }, { suppressAuth: true });
   return { alreadyOnList: false };
-});
+}));

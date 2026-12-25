@@ -84,7 +84,12 @@ export function initBookingPage($w) {
       if (!run) {
         throw new Error('Action inconnue.');
       }
-      reply = { id, ok: true, data: await run(payload || {}) };
+      const data = await run(payload || {});
+      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/answer.js).
+      if (data && data.failed === true) {
+        throw new Error(data.message);
+      }
+      reply = { id, ok: true, data };
     } catch (error) {
       reply = { id, ok: false, error: (error && error.message) || '' };
       console.warn('[debug booking] request failed:', action, '| message:', error && error.message, '| stack:', error && error.stack);

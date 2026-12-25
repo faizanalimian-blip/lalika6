@@ -32,6 +32,11 @@ const RPC_TIMEOUT_MS = 30000;
 // it received it. The page code ignores a request it has already seen, so nothing runs twice.
 const RESEND_DELAYS_MS = [300, 700, 1200, 2000];
 const MAX_RESENDS = 20;
+// The progress is kept in this browser tab only (sessionStorage), so a refresh does not lose what was typed.
+// It is gone when the tab closes, and it is ignored after this time.
+const DRAFT_KEY = 'lilika-booking:';
+const DRAFT_MAX_MS = 2 * 60 * 60 * 1000;
+const CONFIRMATION_MAX_MS = 30 * 60 * 1000;
 const BOOKING_TIMEOUT_MS = 60000;
 const START_TIMEOUT_MS = 10000;
 const LOW_PLACES = 3;
@@ -316,6 +321,8 @@ class LilikaBooking extends HTMLElement {
     this._result = null;
     this._couponText = '';
     this._couponError = '';
+    this._resumeStep = 0;
+    this._resumed = false;
   }
 
   connectedCallback() {
@@ -598,6 +605,19 @@ class LilikaBooking extends HTMLElement {
     this._accepted = false;
     this._result = null;
     this._modeShape = '';
+    this._resumeStep = 0;
+    this._resumed = false;
+    const draft = this._readDraft(config);
+    // A booking just made in this tab: its confirmation again, not an empty form (so nobody books twice by mistake).
+    if (draft && draft.result) {
+      this._choice = draft.choice;
+      this._people = [{ firstName: draft.firstName || '' }];
+      this._result = draft.result;
+      this._resumed = true;
+      this._view = 'booking';
+      this._goTo(5, true);
+      return;
+    }
     // A full trip offers the waitlist, whatever else is missing.
     if (config.trip.isFull || config.maxParticipants < 1) {
       this._view = 'full';
@@ -617,9 +637,86 @@ class LilikaBooking extends HTMLElement {
     };
     this._couponText = '';
     this._couponError = '';
+    if (draft) {
+      this._useDraft(draft);
+    }
+    if (this._resumeStep) {
+      // Steps 3 and 4 need the price: the loading screen stays until it is there (see _requestQuote).
+      this._requestQuote();
+      return;
+    }
     this._view = 'booking';
     this._goTo(2, true);
     this._requestQuote();
+  }
+
+  // ---------- progress kept in the tab ----------
+
+  _saveDraft() {
+    if (!this._config || this._view !== 'booking') {
+      return;
+    }
+    const done = this._step === 5;
+    const data = done
+      ? { at: Date.now(), choice: this._choice, result: this._result, firstName: this._firstName || '' }
+      : { at: Date.now(), step: this._step, choice: this._choice, people: this._people, accepted: this._accepted, couponText: this._couponText };
+    try {
+      window.sessionStorage.setItem(DRAFT_KEY + this._config.trip.slug, JSON.stringify(data));
+    } catch (error) {
+      // Storage switched off in this browser: the form works, it just does not remember.
+    }
+  }
+
+  _clearDraft() {
+    try {
+      window.sessionStorage.removeItem(DRAFT_KEY + this._config.trip.slug);
+    } catch (error) {
+      // Nothing was stored.
+    }
+  }
+
+  _readDraft(config) {
+    try {
+      const draft = JSON.parse(window.sessionStorage.getItem(DRAFT_KEY + config.trip.slug));
+      if (!draft || !draft.choice) {
+        return null;
+      }
+      const age = Date.now() - draft.at;
+      if (!(age >= 0 && age < (draft.result ? CONFIRMATION_MAX_MS : DRAFT_MAX_MS)) || (draft.result && !draft.result.display)) {
+        return null;
+      }
+      return draft;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // Puts a draft back. What no longer exists (an option, an insurance, a payment method, places) takes its default value.
+  _useDraft(draft) {
+    const config = this._config;
+    const saved = draft.choice;
+    const choice = this._choice;
+    const optionKept = config.options.some((item) => item._id === saved.optionId);
+    if (optionKept) choice.optionId = saved.optionId;
+    const wanted = Math.floor(Number(saved.participants)) || 1;
+    choice.participants = Math.min(Math.max(1, wanted), config.maxParticipants);
+    const insuranceKept = !saved.insuranceId || config.insurances.some((item) => item._id === saved.insuranceId);
+    if (insuranceKept) choice.insuranceId = saved.insuranceId || '';
+    if (saved.paymentMode === 'full' || saved.paymentMode === 'deposit') choice.paymentMode = saved.paymentMode;
+    if (config.methods.some((item) => item.value === saved.method)) choice.method = saved.method;
+    choice.couponCode = typeof saved.couponCode === 'string' ? saved.couponCode : '';
+    this._couponText = typeof draft.couponText === 'string' ? draft.couponText : '';
+    this._people = (Array.isArray(draft.people) ? draft.people : []).slice(0, config.maxParticipants).map((person) => {
+      const clean = this._blankPerson();
+      Object.keys(clean).forEach((key) => {
+        if (person && typeof person[key] === 'string') clean[key] = person[key];
+      });
+      return clean;
+    });
+    this._accepted = draft.accepted === true;
+    const sameTrip = optionKept && insuranceKept && choice.participants === wanted;
+    this._resumeStep = sameTrip && (draft.step === 3 || draft.step === 4) ? draft.step : 0;
+    debug('progress found in this tab, back to step', this._resumeStep || 2);
   }
 
   // ---------- views ----------
@@ -664,6 +761,7 @@ class LilikaBooking extends HTMLElement {
     if (step === 4) this._renderStep4();
     if (step === 5) this._renderStep5();
     if (step !== 5) this._renderSummary();
+    this._saveDraft();
     if (!silent) {
       this._focusHeading();
     }
@@ -885,6 +983,8 @@ class LilikaBooking extends HTMLElement {
         }
         this._quote = quote;
         this._quoteLoading = false;
+        this._resume();
+        this._saveDraft();
         this._applyQuote();
       },
       (error) => {
@@ -892,9 +992,22 @@ class LilikaBooking extends HTMLElement {
         this._quote = null;
         this._quoteLoading = false;
         this._quoteError = this._errorText(error);
+        // Without a price the later steps cannot be shown: back to step 2, where the message is.
+        if (this._resumeStep) this._resumeStep = 2;
+        this._resume();
         this._applyQuote();
       }
     );
+  }
+
+  // After a refresh: opens the step the customer was on, once its price is there.
+  _resume() {
+    const step = this._resumeStep;
+    if (step) {
+      this._resumeStep = 0;
+      this._view = 'booking';
+      this._goTo(step, true);
+    }
   }
 
   // Shows the latest price wherever it is on screen, without rebuilding the form.
@@ -1170,6 +1283,7 @@ class LilikaBooking extends HTMLElement {
     const option = config.options.find((item) => item._id === choice.optionId);
     const insurance = config.insurances.find((item) => item._id === choice.insuranceId);
     const first = (this._people[0] && this._people[0].firstName) || '';
+    this._firstName = first;
     const d = result.display;
     const hasBalance = Boolean(d.balanceDate);
     const byCard = Boolean(result.payUrl);
@@ -1183,7 +1297,7 @@ class LilikaBooking extends HTMLElement {
         <span class="ref">Réservation ${esc(result.reference)}</span>
         ${
           byCard
-            ? `<p class="hint">La page de paiement sécurisé s'ouvre. Si rien ne se passe, utilisez ce bouton.</p>
+            ? `<p class="hint">${this._resumed ? 'Pas encore payé ? Reprenez le paiement ici. Si votre paiement est déjà accepté, vous n\'avez rien à faire.' : "La page de paiement sécurisé s'ouvre. Si rien ne se passe, utilisez ce bouton."}</p>
         <button type="button" class="btn" data-action="pay" style="margin-top:12px">Payer ${esc(d.dueNow)} par carte</button>`
             : '<p class="hint">Indiquez cette référence lors de votre règlement.</p>'
         }</div>
@@ -1202,7 +1316,7 @@ class LilikaBooking extends HTMLElement {
           ${hasBalance ? `<li><span class="tl-dot"></span><div>Solde de ${esc(d.balanceDue)}<small>À régler avant le ${esc(d.balanceDate)}</small></div></li>` : ''}
           <li><span class="tl-dot"></span><div>Votre séjour<small>${esc(result.dates)}</small></div></li></ul></div></div>
       ${docLinks ? `<div class="doc-links">${docLinks}</div>` : ''}
-      <div class="nav" style="justify-content:center"><button type="button" class="btn secondary" data-action="home">Retour aux séjours</button></div>`;
+      <div class="nav" style="justify-content:center"><button type="button" class="btn secondary" data-action="home">Retour aux séjours</button>${this._resumed ? '<button type="button" class="btn ghost" data-action="restart">Faire une autre réservation</button>' : ''}</div>`;
     this._people = [];
     this._announce('Votre place est réservée.');
   }
@@ -1263,7 +1377,12 @@ class LilikaBooking extends HTMLElement {
   // ---------- user actions ----------
 
   _act(action) {
-    if (action === 'home') {
+    if (action === 'restart') {
+      this._clearDraft();
+      this._startedFor = null;
+      this._start(this.getAttribute('slug'));
+    } else if (action === 'home') {
+      if (this._config && this._step === 5) this._clearDraft();
       this._navigate(this.getAttribute('home-url') || '/');
     } else if (action === 'minus' || action === 'plus') {
       const next = this._choice.participants + (action === 'plus' ? 1 : -1);
@@ -1298,6 +1417,11 @@ class LilikaBooking extends HTMLElement {
   }
 
   _onChange(target) {
+    this._changeValue(target);
+    this._saveDraft();
+  }
+
+  _changeValue(target) {
     if (target.type === 'radio') {
       this._root.querySelectorAll(`input[name="${target.name}"]`).forEach((radio) => {
         radio.closest('.tile').classList.toggle('selected', radio.checked);
@@ -1343,6 +1467,7 @@ class LilikaBooking extends HTMLElement {
   _onInput(target) {
     if (target.id === 'couponInput') {
       this._couponText = target.value;
+      this._saveDraft();
       return;
     }
     const index = target.dataset.p;
@@ -1350,6 +1475,7 @@ class LilikaBooking extends HTMLElement {
       return;
     }
     this._people[Number(index)][target.dataset.f] = target.value;
+    this._saveDraft();
     const wrap = target.closest('[data-wrap]');
     if (wrap && wrap.classList.contains('invalid') && target.value.trim() !== '') {
       wrap.classList.remove('invalid');

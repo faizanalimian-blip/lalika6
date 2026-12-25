@@ -3,6 +3,7 @@
 // needed, for example in the balance reminder e-mail. The page shows a booking only when reference AND secret
 // match, and it shows the customer's own booking only (first name, amounts, instructions): never an e-mail,
 // a phone number or another participant.
+import crypto from 'crypto';
 import wixData from 'wix-data';
 import { BOOKINGS, TRIPS, getLead, getRow, updateBooking } from 'backend/bookingData';
 import { formatDateRange, formatLongDate, formatMoney, toWebUrl } from 'backend/format';
@@ -22,8 +23,16 @@ export const KEY_PATTERN = /^[A-Za-z0-9_-]{24,64}$/;
 
 export const INVALID_LINK = "Ce lien n'est pas valide. Utilisez le lien du dernier message reçu de Lilika.";
 
+// Node's own secure generator. The browser-style globalThis.crypto may be missing on the Wix servers.
+const SERVER_RANDOM = {
+  getRandomValues: (bytes) => {
+    bytes.set(crypto.randomBytes(bytes.length));
+    return bytes;
+  }
+};
+
 /** A secret from the server's secure random generator. It never falls back to a weak generator: it fails instead. */
-export function secureToken(length = KEY_LENGTH, random = globalThis.crypto) {
+export function secureToken(length = KEY_LENGTH, random = SERVER_RANDOM) {
   if (!random || typeof random.getRandomValues !== 'function') {
     throw new Error("Pas de générateur aléatoire sûr sur ce serveur : le lien de solde n'a pas été créé.");
   }
@@ -34,6 +43,16 @@ export function secureToken(length = KEY_LENGTH, random = globalThis.crypto) {
     token += KEY_ALPHABET[bytes[index] & 63];
   }
   return token;
+}
+
+/** Whether this server can make a secret key: without it a booking has no card page. */
+export function canMakeKeys() {
+  try {
+    return KEY_PATTERN.test(secureToken());
+  } catch (error) {
+    console.error('[balance] this server cannot make secret keys, card payment is not offered:', (error && error.message) || error);
+    return false;
+  }
 }
 
 /** Compares two texts in the same time whatever they have in common, so a wrong key cannot be guessed letter by letter. */

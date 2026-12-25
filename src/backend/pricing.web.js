@@ -1,4 +1,5 @@
 import { Permissions, webMethod } from 'wix-web-module';
+import { answer } from 'backend/answer';
 import { formatMoney } from 'backend/format';
 import { calculateQuote, insuranceCost, loadActiveInsurances, loadBookingContext } from 'backend/pricing';
 
@@ -7,7 +8,7 @@ import { calculateQuote, insuranceCost, loadActiveInsurances, loadBookingContext
  * never amounts, and gets back numbers plus ready-to-show French text.
  * It also gets the price of every insurance for these choices, to show next to each one.
  */
-export const getQuote = webMethod(Permissions.Anyone, async (request = {}) => {
+export const getQuote = webMethod(Permissions.Anyone, async (request = {}) => answer(async () => {
   const [context, insurances] = await Promise.all([loadBookingContext(request), loadActiveInsurances()]);
   const quote = calculateQuote({
     ...context,
@@ -24,4 +25,4 @@ export const getQuote = webMethod(Permissions.Anyone, async (request = {}) => {
       return { _id: insurance._id, amount, display: formatMoney(amount) };
     })
   };
-});
+}));

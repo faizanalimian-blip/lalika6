@@ -80,6 +80,16 @@ async function callApi(config, service, body) {
   return { ok: false, answer, code, message };
 }
 
+/** Asks Systempay to answer with the same word: proves that the shop number and the password are right. No payment. */
+export async function testConnection() {
+  const config = await getConfig();
+  if (!config.ready) {
+    return { ok: false, code: 'OFF', message: config.reason || '' };
+  }
+  const { ok, code, message } = await callApi(config, 'Charge/SDKTest', { value: 'lilika' });
+  return { ok, code, message };
+}
+
 /**
  * Step 1: everything the page needs to show the card form for the booking of a link.
  * The amount comes from the booking: a deposit still missing, or the balance.

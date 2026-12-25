@@ -72,7 +72,12 @@ export function initPayPage($w) {
       if (!run) {
         throw new Error('Action inconnue.');
       }
-      reply = { id, ok: true, data: await run({ ...(payload || {}), reference, key }) };
+      const data = await run({ ...(payload || {}), reference, key });
+      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/answer.js).
+      if (data && data.failed === true) {
+        throw new Error(data.message);
+      }
+      reply = { id, ok: true, data };
     } catch (error) {
       reply = { id, ok: false, error: (error && error.message) || '' };
       console.warn('[debug pay] request failed:', action, '| message:', error && error.message);
