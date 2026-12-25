@@ -6,8 +6,8 @@ import {
   formatMoney,
   isFromToday,
   toDate
-} from 'backend/format';
-import { getPlacesLeft, withLivePlaces } from 'backend/places';
+} from 'backend/shared/format';
+import { getPlacesLeft, withLivePlaces } from 'backend/bookings/places';
 
 // Collections (English keys, see CMS_SCHEMA.md):
 //   Trips:       title, slug, activity, level, startDate, endDate, location, lodging,

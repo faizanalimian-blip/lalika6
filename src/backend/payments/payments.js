@@ -2,11 +2,11 @@
 // payments (recordOnlinePayment), recorded only from an answer that Systempay itself confirmed: its server
 // notification, or a direct question to its servers when the customer comes back to the site.
 import wixData from 'wix-data';
-import { round2 } from 'backend/pricing';
-import { OFFLINE_METHODS } from 'backend/paymentMethods';
-import { getPlacesLeft, syncPlacesBooked, withLivePlaces } from 'backend/places';
-import { sendPaymentReceivedEmail } from 'backend/emails';
-import { BOOKINGS, PAYMENTS, TRIPS, getLead, getRow, updateBooking } from 'backend/bookingData';
+import { round2 } from 'backend/bookings/pricing';
+import { OFFLINE_METHODS } from 'backend/payments/paymentMethods';
+import { getPlacesLeft, syncPlacesBooked, withLivePlaces } from 'backend/bookings/places';
+import { sendPaymentReceivedEmail } from 'backend/emails/emails';
+import { BOOKINGS, PAYMENTS, TRIPS, getLead, getRow, updateBooking } from 'backend/bookings/bookingData';
 
 const CENT = 0.005;
 

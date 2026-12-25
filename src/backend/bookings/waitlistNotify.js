@@ -1,9 +1,9 @@
 // Tells the people on a full trip's waitlist when places are free again.
 import wixData from 'wix-data';
-import { getPlacesLeft, withLivePlaces } from 'backend/places';
-import { isFromToday } from 'backend/format';
-import { sendWaitlistSpotEmail } from 'backend/emails';
-import { DAY_MS, TRIPS, WAITLIST, getRow } from 'backend/bookingData';
+import { getPlacesLeft, withLivePlaces } from 'backend/bookings/places';
+import { isFromToday } from 'backend/shared/format';
+import { sendWaitlistSpotEmail } from 'backend/emails/emails';
+import { DAY_MS, TRIPS, WAITLIST, getRow } from 'backend/bookings/bookingData';
 
 // Someone who was told about a free place keeps it in mind for this many days before the next
 // person in line is told. Without it, one free place would be offered to the whole list.

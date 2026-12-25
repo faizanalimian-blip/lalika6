@@ -2,9 +2,9 @@
 // A missing template, a missing address or a failed send is logged and never breaks the action:
 // the booking is already saved in the CMS before any e-mail is tried.
 import { contacts, triggeredEmails } from 'wix-crm-backend';
-import { formatDateRange, formatLongDate, formatMoney, toWebUrl } from 'backend/format';
-import { balancePath, payPath, ensureBalanceKey } from 'backend/balance';
-import { METHOD_IN_SENTENCE, METHOD_LABELS, instructionsWithDocument } from 'backend/paymentMethods';
+import { formatDateRange, formatLongDate, formatMoney, toWebUrl } from 'backend/shared/format';
+import { balancePath, payPath, ensureBalanceKey } from 'backend/payments/balance';
+import { METHOD_IN_SENTENCE, METHOD_LABELS, instructionsWithDocument } from 'backend/payments/paymentMethods';
 
 // The ID given to each triggered email in Wix must match this table (email-templates/README.md).
 export const EMAIL_TEMPLATES = {

@@ -1,5 +1,5 @@
 // Reads and writes the trips (with their price lines) and the insurances for Caroline's dashboard.
-// The values are checked by backend/catalog.js first. Trips, TripOptions and Insurances can only be written
+// The values are checked by backend/trips/catalog.js first. Trips, TripOptions and Insurances can only be written
 // by an admin, so every call here says suppressAuth (the dashboard methods in admin.web.js are the gate).
 //
 // The rules that protect the bookings:
@@ -16,11 +16,11 @@ import {
   cleanTripInput,
   toDocumentValue,
   toImageValue
-} from 'backend/catalog';
-import { toDateOnly, toStaticFileUrl, toStaticImageUrl } from 'backend/format';
-import { BOOKINGS, TRIPS, WAITLIST, fetchAll, getRow } from 'backend/bookingData';
-import { getPlacesLeft, withLivePlaces } from 'backend/places';
-import { debugLog } from 'backend/debugLog';
+} from 'backend/trips/catalog';
+import { toDateOnly, toStaticFileUrl, toStaticImageUrl } from 'backend/shared/format';
+import { BOOKINGS, TRIPS, WAITLIST, fetchAll, getRow } from 'backend/bookings/bookingData';
+import { getPlacesLeft, withLivePlaces } from 'backend/bookings/places';
+import { debugLog } from 'backend/shared/debugLog';
 
 const TRIP_OPTIONS = 'TripOptions';
 const INSURANCES = 'Insurances';

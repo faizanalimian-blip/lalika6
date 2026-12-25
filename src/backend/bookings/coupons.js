@@ -7,8 +7,8 @@
 // Wix does not know about our bookings, so the uses are counted here: Bookings.discountCode, cancelled and expired
 // bookings left out, plus the uses Wix counted in its own cart.
 import wixData from 'wix-data';
-import { debugLog } from 'backend/debugLog';
-import { formatMoney } from 'backend/format';
+import { debugLog } from 'backend/shared/debugLog';
+import { formatMoney } from 'backend/shared/format';
 
 const COUPONS = 'Marketing/Coupons';
 const BOOKINGS = 'Bookings';

@@ -5,7 +5,7 @@
 //   in:  attributes   slug (trip), rpc-reply (answer to a request), rpc-ack (request received),
 //                     home-url, cgv-url
 //   out: events       rpc (a request for the backend), navigate, contentResize
-// Every price shown comes from the server (backend/pricing.js). Nothing is calculated here.
+// Every price shown comes from the server (backend/bookings/pricing.js). Nothing is calculated here.
 //
 // Editor setup: Add > Embed Code > Custom Element, choose this file, tag name `lilika-booking`,
 // element ID `lilikaBooking`, stretch it to the full width of the page.

@@ -1,5 +1,5 @@
 import wixData from 'wix-data';
-import { toStaticFileUrl } from 'backend/format';
+import { toStaticFileUrl } from 'backend/shared/format';
 
 // One row in the "Settings" collection, edited by Caroline in her dashboard.
 // Anything she leaves empty falls back to these defaults, so the flow still works.

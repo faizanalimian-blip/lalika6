@@ -262,7 +262,7 @@ const EN = {
   'Filtre période': 'Period filter',
   'Filtre durée': 'Duration filter',
   'Filtre activité': 'Activity filter',
-  // Trips and insurances: the messages of backend/catalog.js and backend/catalogStore.js
+  // Trips and insurances: the messages of backend/trips/catalog.js and backend/trips/catalogStore.js
   "Photo : collez l'adresse d'une image du gestionnaire de médias Wix (https://static.wixstatic.com/...).": 'Photo: paste the address of an image from the Wix media manager (https://static.wixstatic.com/...).',
   "Fiche PDF : collez l'adresse d'un fichier PDF du gestionnaire de médias Wix (https://www.lilika.fr/_files/ugd/...).": 'PDF sheet: paste the address of a PDF file from the Wix media manager (https://www.lilika.fr/_files/ugd/...).',
   'Adresse du séjour : lettres minuscules, chiffres et tirets seulement (60 caractères au plus).': 'Trip address: lowercase letters, digits and dashes only (60 characters at most).',

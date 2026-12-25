@@ -1,5 +1,5 @@
 import wixLocation from 'wix-location-frontend';
-import { getBalance } from 'backend/balance.web';
+import { getBalance } from 'backend/payments/balance.web';
 
 // Bridge between the page "Solde" (/solde?ref=<reference>&key=<secret>) and the custom element
 // <lilika-balance> (public/custom-elements/lilika-balance.js). The element draws the screen; this file reads the
@@ -69,7 +69,7 @@ export function initBalancePage($w) {
         throw new Error('Action inconnue.');
       }
       const data = await run(payload || {});
-      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/answer.js).
+      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/shared/answer.js).
       if (data && data.failed === true) {
         throw new Error(data.message);
       }

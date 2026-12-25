@@ -27,7 +27,7 @@
 // backend writes "[debug trips]" lines to the Wix Logs. Set DEBUG below to false to silence the page.
 import wixLocation from 'wix-location-frontend';
 import wixWindowFrontend from 'wix-window-frontend';
-import { getTrips, getTripsDebug } from 'backend/trips.web';
+import { getTrips, getTripsDebug } from 'backend/trips/trips.web';
 
 const BOOKING_PATH = '/reservation';
 

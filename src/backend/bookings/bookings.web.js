@@ -1,12 +1,12 @@
 import { Permissions, webMethod } from 'wix-web-module';
-import { answer } from 'backend/answer';
+import { answer } from 'backend/shared/answer';
 import wixData from 'wix-data';
 import { mediaManager } from 'wix-media-backend';
-import { formatDateRange, formatMoney, isFromToday, toStaticImageUrl, toWebUrl } from 'backend/format';
-import { getPlacesLeft, withLivePlaces } from 'backend/places';
-import { getSettings } from 'backend/settings';
-import { METHOD_LABELS, documentFor, instructionsFor } from 'backend/paymentMethods';
-import { allowedMethods, saveBooking } from 'backend/bookingCreate';
+import { formatDateRange, formatMoney, isFromToday, toStaticImageUrl, toWebUrl } from 'backend/shared/format';
+import { getPlacesLeft, withLivePlaces } from 'backend/bookings/places';
+import { getSettings } from 'backend/shared/settings';
+import { METHOD_LABELS, documentFor, instructionsFor } from 'backend/payments/paymentMethods';
+import { allowedMethods, saveBooking } from 'backend/bookings/bookingCreate';
 
 // Collections (see CMS_SCHEMA.md): Trips, TripOptions, Insurances.
 const TRIPS = 'Trips';
@@ -90,5 +90,5 @@ export const getBookingConfig = webMethod(Permissions.Anyone, async (slug) => an
   };
 }));
 
-/** Creates the booking of the form (see backend/bookingCreate.js). */
+/** Creates the booking of the form (see backend/bookings/bookingCreate.js). */
 export const createBooking = webMethod(Permissions.Anyone, async (payload = {}) => answer(() => saveBooking(payload)));

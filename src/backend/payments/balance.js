@@ -5,12 +5,12 @@
 // a phone number or another participant.
 import crypto from 'crypto';
 import wixData from 'wix-data';
-import { BOOKINGS, TRIPS, getLead, getRow, updateBooking } from 'backend/bookingData';
-import { formatDateRange, formatLongDate, formatMoney, toWebUrl } from 'backend/format';
-import { METHOD_LABELS, documentFor, instructionsFor } from 'backend/paymentMethods';
-import { getSettings } from 'backend/settings';
-import { isCardReady } from 'backend/systempayConfig';
-import { debugLog } from 'backend/debugLog';
+import { BOOKINGS, TRIPS, getLead, getRow, updateBooking } from 'backend/bookings/bookingData';
+import { formatDateRange, formatLongDate, formatMoney, toWebUrl } from 'backend/shared/format';
+import { METHOD_LABELS, documentFor, instructionsFor } from 'backend/payments/paymentMethods';
+import { getSettings } from 'backend/shared/settings';
+import { isCardReady } from 'backend/payments/systempayConfig';
+import { debugLog } from 'backend/shared/debugLog';
 
 export const BALANCE_PATH = '/solde';
 // The page where a customer pays by card (a page "Payer par carte" with the element lilika-pay).

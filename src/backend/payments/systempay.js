@@ -10,13 +10,13 @@
 //     Both end in recordOnlinePayment, which records a transaction only once.
 // Secrets and card data are never logged.
 import { fetch } from 'wix-fetch';
-import { PAYMENTS, TRIPS, getLead, getRow } from 'backend/bookingData';
-import { findBookingByLink, amountDue, stateOf, loadBalanceView, sameText } from 'backend/balance';
-import { recordOnlinePayment } from 'backend/payments';
-import { getConfig, API_BASE, STATIC_BASE } from 'backend/systempayConfig';
-import { hmacSha256Hex } from 'backend/sha256';
-import { formatDateRange, formatMoney } from 'backend/format';
-import { debugLog } from 'backend/debugLog';
+import { PAYMENTS, TRIPS, getLead, getRow } from 'backend/bookings/bookingData';
+import { findBookingByLink, amountDue, stateOf, loadBalanceView, sameText } from 'backend/payments/balance';
+import { recordOnlinePayment } from 'backend/payments/payments';
+import { getConfig, API_BASE, STATIC_BASE } from 'backend/payments/systempayConfig';
+import { hmacSha256Hex } from 'backend/payments/sha256';
+import { formatDateRange, formatMoney } from 'backend/shared/format';
+import { debugLog } from 'backend/shared/debugLog';
 
 export const CARD_UNAVAILABLE = "Le paiement par carte n'est pas disponible pour le moment. Merci de régler par un autre moyen ou de contacter Lilika.";
 export const CARD_FAILED = 'Impossible de lancer le paiement par carte pour le moment. Merci de réessayer dans quelques instants.';

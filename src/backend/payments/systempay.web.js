@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from 'wix-web-module';
-import { answer } from 'backend/answer';
-import { startCardPayment, confirmCardReturn } from 'backend/systempay';
+import { answer } from 'backend/shared/answer';
+import { startCardPayment, confirmCardReturn } from 'backend/payments/systempay';
 
 // Called by the page "Payer par carte" (public/payPage.js). Open to visitors on purpose: the secret link
 // (reference + key) is what proves the customer, and the amount is always worked out on the server.

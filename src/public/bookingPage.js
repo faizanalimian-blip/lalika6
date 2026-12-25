@@ -1,7 +1,7 @@
 import wixLocation from 'wix-location-frontend';
-import { getBookingConfig, createBooking } from 'backend/bookings.web';
-import { getQuote } from 'backend/pricing.web';
-import { joinWaitlist } from 'backend/waitlist.web';
+import { getBookingConfig, createBooking } from 'backend/bookings/bookings.web';
+import { getQuote } from 'backend/bookings/pricing.web';
+import { joinWaitlist } from 'backend/bookings/waitlist.web';
 
 // Bridge between the page "Réservation" (/reservation?trip=<slug>) and the custom element
 // <lilika-booking> (public/custom-elements/lilika-booking.js). The element draws every step;
@@ -85,7 +85,7 @@ export function initBookingPage($w) {
         throw new Error('Action inconnue.');
       }
       const data = await run(payload || {});
-      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/answer.js).
+      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/shared/answer.js).
       if (data && data.failed === true) {
         throw new Error(data.message);
       }

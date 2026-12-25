@@ -10,24 +10,24 @@
 // Same for the function: it must be written directly inside webMethod(...), as `async (x) => run...(x)`. Wix lists
 // the methods by reading this file, so webMethod(Permissions.Anyone, traced(...)) is skipped.
 import { Permissions, webMethod } from 'wix-web-module';
-import { answer } from 'backend/answer';
+import { answer } from 'backend/shared/answer';
 import wixData from 'wix-data';
-import { toCsv } from 'backend/csv';
-import { formatDateRange, formatLongDate, formatMoney, isFromToday, toDate, toDateOnly } from 'backend/format';
-import { INSTRUCTION_KEYS, METHOD_LABELS, OFFLINE_METHODS } from 'backend/paymentMethods';
-import { balancePath, ensureBalanceKey } from 'backend/balance';
-import { SITE_URL } from 'backend/emails';
-import { cancelBookingByAdmin, recordPayment } from 'backend/payments';
-import { ACTIVE_STATUSES, getPlacesLeft, withLivePlaces } from 'backend/places';
-import { getSettings, saveSettings } from 'backend/settings';
-import { notifyWaitlists } from 'backend/waitlistNotify';
-import { BUILD, traced } from 'backend/debugLog';
-import { BOOKINGS, PARTICIPANTS, PAYMENTS, TRIPS, WAITLIST, fetchAll, getRow } from 'backend/bookingData';
-import { deleteInsurance, deleteTrip, listInsurances, loadTripForEdit, saveInsurance, saveTrip } from 'backend/catalogStore';
+import { toCsv } from 'backend/admin/csv';
+import { formatDateRange, formatLongDate, formatMoney, isFromToday, toDate, toDateOnly } from 'backend/shared/format';
+import { INSTRUCTION_KEYS, METHOD_LABELS, OFFLINE_METHODS } from 'backend/payments/paymentMethods';
+import { balancePath, ensureBalanceKey } from 'backend/payments/balance';
+import { SITE_URL } from 'backend/emails/emails';
+import { cancelBookingByAdmin, recordPayment } from 'backend/payments/payments';
+import { ACTIVE_STATUSES, getPlacesLeft, withLivePlaces } from 'backend/bookings/places';
+import { getSettings, saveSettings } from 'backend/shared/settings';
+import { notifyWaitlists } from 'backend/bookings/waitlistNotify';
+import { BUILD, traced } from 'backend/shared/debugLog';
+import { BOOKINGS, PARTICIPANTS, PAYMENTS, TRIPS, WAITLIST, fetchAll, getRow } from 'backend/bookings/bookingData';
+import { deleteInsurance, deleteTrip, listInsurances, loadTripForEdit, saveInsurance, saveTrip } from 'backend/trips/catalogStore';
 
 console.warn('[debug admin api] build', BUILD);
 console.warn(
-  '[admin] the dashboard methods are open to anyone (test mode). Before publishing, replace Permissions.Anyone by Permissions.Admin in backend/admin.web.js.'
+  '[admin] the dashboard methods are open to anyone (test mode). Before publishing, replace Permissions.Anyone by Permissions.Admin in backend/admin/admin.web.js.'
 );
 
 const STATUS_LABELS = {
@@ -316,7 +316,7 @@ const runAdminListWaitlist = traced('adminListWaitlist', async (tripId) => {
 export const adminListWaitlist = webMethod(Permissions.Anyone, async (tripId) => answer(() => runAdminListWaitlist(tripId)));
 
 // ---------------------------------------------------------------------------------------------
-// Trips and insurances: add, change, hide, delete (rules in backend/catalogStore.js)
+// Trips and insurances: add, change, hide, delete (rules in backend/trips/catalogStore.js)
 // ---------------------------------------------------------------------------------------------
 
 /** One trip for the edit form (a blank one without an id), with its price lines and the usual choices. */

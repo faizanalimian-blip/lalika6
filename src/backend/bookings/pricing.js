@@ -1,8 +1,8 @@
 import wixData from 'wix-data';
-import { couponAmount, loadCoupon } from 'backend/coupons';
-import { addDays, dayNumber, formatLongDate, formatMoney, isFromToday } from 'backend/format';
-import { getPlacesLeft, withLivePlaces } from 'backend/places';
-import { getSettings } from 'backend/settings';
+import { couponAmount, loadCoupon } from 'backend/bookings/coupons';
+import { addDays, dayNumber, formatLongDate, formatMoney, isFromToday } from 'backend/shared/format';
+import { getPlacesLeft, withLivePlaces } from 'backend/bookings/places';
+import { getSettings } from 'backend/shared/settings';
 
 // All prices are worked out here, on the server. The browser only ever displays them.
 const TRIPS = 'Trips';
@@ -79,7 +79,7 @@ export async function loadBookingContext({ tripId, optionId, insuranceId, coupon
 /**
  * Price of a booking.
  *  - trip total = option price x participants
- *  - discount = the Wix coupon the customer typed (backend/coupons.js), on the trip only
+ *  - discount = the Wix coupon the customer typed (backend/bookings/coupons.js), on the trip only
  *  - insurance = percent of the trip total before the discount, or a fixed amount per person, always paid in full now
  *  - deposit = the option's deposit amount per person if set, otherwise depositPercent of the
  *    discounted trip

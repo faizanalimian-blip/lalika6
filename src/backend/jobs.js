@@ -1,12 +1,12 @@
 // Scheduled jobs (schedule in jobs.config). Everything here runs without a visitor, in the backend.
 // Each step is separate and never stops the next one: a failure is logged and the day goes on.
 import wixData from 'wix-data';
-import { getSettings } from 'backend/settings';
-import { syncPlacesBooked } from 'backend/places';
-import { isFromToday, toDate } from 'backend/format';
-import { notifyWaitlists } from 'backend/waitlistNotify';
-import { sendBalanceReminderEmail, sendHoldExpiredEmail, sendHoldExpiringEmail } from 'backend/emails';
-import { BOOKINGS, DAY_MS, TRIPS, getLead, getRow, updateBooking } from 'backend/bookingData';
+import { getSettings } from 'backend/shared/settings';
+import { syncPlacesBooked } from 'backend/bookings/places';
+import { isFromToday, toDate } from 'backend/shared/format';
+import { notifyWaitlists } from 'backend/bookings/waitlistNotify';
+import { sendBalanceReminderEmail, sendHoldExpiredEmail, sendHoldExpiringEmail } from 'backend/emails/emails';
+import { BOOKINGS, DAY_MS, TRIPS, getLead, getRow, updateBooking } from 'backend/bookings/bookingData';
 
 // A customer is warned this many days before the held place ends.
 export const HOLD_WARNING_DAYS = 2;

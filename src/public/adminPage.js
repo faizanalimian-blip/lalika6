@@ -15,14 +15,14 @@ import {
   adminSaveInsurance,
   adminSaveSettings,
   adminSaveTrip
-} from 'backend/admin.web';
+} from 'backend/admin/admin.web';
 
 // Bridge between the dashboard page and the custom element <lilika-admin>
 // (public/custom-elements/lilika-admin.js). The element draws the dashboard; this file only runs its
 // requests on the backend and sends the answers back. Same protocol as public/bookingPage.js.
 //
 // Editor: one custom element on the page, tag `lilika-admin`, element ID `lilikaAdmin`.
-// Who may call the backend methods is written in each webMethod(...) of backend/admin.web.js (open while testing).
+// Who may call the backend methods is written in each webMethod(...) of backend/admin/admin.web.js (open while testing).
 
 const ELEMENT_ID = '#lilikaAdmin';
 
@@ -137,7 +137,7 @@ export function initAdminPage($w) {
         throw new Error('Action inconnue.');
       }
       const data = await run(payload || {});
-      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/answer.js).
+      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/shared/answer.js).
       if (data && data.failed === true) {
         throw new Error(data.message);
       }

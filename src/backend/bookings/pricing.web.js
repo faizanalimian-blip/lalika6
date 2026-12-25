@@ -1,7 +1,7 @@
 import { Permissions, webMethod } from 'wix-web-module';
-import { answer } from 'backend/answer';
-import { formatMoney } from 'backend/format';
-import { calculateQuote, insuranceCost, loadActiveInsurances, loadBookingContext } from 'backend/pricing';
+import { answer } from 'backend/shared/answer';
+import { formatMoney } from 'backend/shared/format';
+import { calculateQuote, insuranceCost, loadActiveInsurances, loadBookingContext } from 'backend/bookings/pricing';
 
 /**
  * Live price for the booking page. The browser sends only choices (ids and counts),

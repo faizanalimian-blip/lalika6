@@ -8,8 +8,8 @@
 //   SYSTEMPAY_PUBLIC_KEY_TEST   / SYSTEMPAY_PUBLIC_KEY_PROD     public key of the card form
 //   SYSTEMPAY_HMAC_KEY_TEST     / SYSTEMPAY_HMAC_KEY_PROD       key that signs the answer sent back to the browser
 //   SYSTEMPAY_IPN_URL           optional: notification address sent with each payment (see below)
-import { readSecret } from 'backend/secretStore';
-import { debugLog } from 'backend/debugLog';
+import { readSecret } from 'backend/payments/secretStore';
+import { debugLog } from 'backend/shared/debugLog';
 
 export const API_BASE = 'https://api.systempay.fr/api-payment/V4';
 export const STATIC_BASE = 'https://static.systempay.fr';

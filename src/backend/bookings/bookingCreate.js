@@ -1,14 +1,14 @@
 // Creates a booking: checks, price, places, coupon, participants, e-mails. Called by the web method createBooking
-// (backend/bookings.web.js) and by the test run (backend/runTests.js).
+// (backend/bookings/bookings.web.js) and by the test run (backend/runTests.js).
 import wixData from 'wix-data';
-import { formatDateRange, formatLongDate, toDate, toDateOnly, toWebUrl } from 'backend/format';
-import { couponTakenBefore } from 'backend/coupons';
-import { calculateQuote, loadBookingContext } from 'backend/pricing';
-import { countParticipants, getActiveBookings, getManualPlaces, syncPlacesBooked } from 'backend/places';
-import { isCardReady } from 'backend/systempayConfig';
-import { canMakeKeys, payPath, secureToken } from 'backend/balance';
-import { METHOD_LABELS, OFFLINE_METHODS, documentFor, instructionsFor, instructionsWithDocument } from 'backend/paymentMethods';
-import { SITE_URL, sendBookingCreatedEmails } from 'backend/emails';
+import { formatDateRange, formatLongDate, toDate, toDateOnly, toWebUrl } from 'backend/shared/format';
+import { couponTakenBefore } from 'backend/bookings/coupons';
+import { calculateQuote, loadBookingContext } from 'backend/bookings/pricing';
+import { countParticipants, getActiveBookings, getManualPlaces, syncPlacesBooked } from 'backend/bookings/places';
+import { isCardReady } from 'backend/payments/systempayConfig';
+import { canMakeKeys, payPath, secureToken } from 'backend/payments/balance';
+import { METHOD_LABELS, OFFLINE_METHODS, documentFor, instructionsFor, instructionsWithDocument } from 'backend/payments/paymentMethods';
+import { SITE_URL, sendBookingCreatedEmails } from 'backend/emails/emails';
 
 const BOOKINGS = 'Bookings';
 const PARTICIPANTS = 'Participants';

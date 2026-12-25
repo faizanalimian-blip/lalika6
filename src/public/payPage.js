@@ -1,5 +1,5 @@
 import wixLocation from 'wix-location-frontend';
-import { getCardForm, confirmCardPayment } from 'backend/systempay.web';
+import { getCardForm, confirmCardPayment } from 'backend/payments/systempay.web';
 
 // Bridge between the page "Payer par carte" (/payer?ref=<reference>&key=<secret>) and the custom element
 // <lilika-pay> (public/custom-elements/lilika-pay.js). The element draws the screen and the Systempay card form;
@@ -73,7 +73,7 @@ export function initPayPage($w) {
         throw new Error('Action inconnue.');
       }
       const data = await run({ ...(payload || {}), reference, key });
-      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/answer.js).
+      // Wix hides the message of a thrown error, so the backend sends its refusals this way (backend/shared/answer.js).
       if (data && data.failed === true) {
         throw new Error(data.message);
       }

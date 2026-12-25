@@ -5,7 +5,7 @@
 // Photos and PDF files: the dashboard sends an address pasted from the Wix Media Manager. It is turned into
 // the form the CMS keeps ("wix:image://..." / "wix:document://..."). An address that is already what the
 // row holds is kept untouched, so nothing is lost by saving.
-import { toStaticFileUrl, toStaticImageUrl, toWebUrl } from 'backend/format';
+import { toStaticFileUrl, toStaticImageUrl, toWebUrl } from 'backend/shared/format';
 
 export const LIMITS = {
   title: 120,

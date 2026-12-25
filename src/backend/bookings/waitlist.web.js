@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from 'wix-web-module';
-import { answer } from 'backend/answer';
+import { answer } from 'backend/shared/answer';
 import wixData from 'wix-data';
 
 // Collections (see CMS_SCHEMA.md): Trips, Waitlist

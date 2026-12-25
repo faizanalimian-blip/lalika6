@@ -24,7 +24,7 @@ const RPC_TIMEOUT_MS = 30000;
 const RESEND_DELAYS_MS = [300, 700, 1200, 2000];
 const MAX_RESENDS = 20;
 const START_TIMEOUT_MS = 10000;
-// The start of the answer of the server when the link is refused (see backend/balance.js, INVALID_LINK).
+// The start of the answer of the server when the link is refused (see backend/payments/balance.js, INVALID_LINK).
 const INVALID_PREFIX = "Ce lien n'est pas valide";
 
 function esc(value) {

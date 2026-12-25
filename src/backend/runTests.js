@@ -5,14 +5,14 @@
 // No e-mail is sent and no money moves. test4 makes a real booking row and removes it at the end.
 // Never returned: secret values, link keys, form tokens, customer data.
 import wixData from 'wix-data';
-import { canMakeKeys, loadBalanceView } from 'backend/balance';
-import { clearConfigCache, getConfig } from 'backend/systempayConfig';
-import { startCardPayment, testConnection } from 'backend/systempay';
-import { loadCoupon } from 'backend/coupons';
-import { allowedMethods, saveBooking } from 'backend/bookingCreate';
-import { getPlacesLeft, syncPlacesBooked, withLivePlaces } from 'backend/places';
-import { getSettings } from 'backend/settings';
-import { isFromToday } from 'backend/format';
+import { canMakeKeys, loadBalanceView } from 'backend/payments/balance';
+import { clearConfigCache, getConfig } from 'backend/payments/systempayConfig';
+import { startCardPayment, testConnection } from 'backend/payments/systempay';
+import { loadCoupon } from 'backend/bookings/coupons';
+import { allowedMethods, saveBooking } from 'backend/bookings/bookingCreate';
+import { getPlacesLeft, syncPlacesBooked, withLivePlaces } from 'backend/bookings/places';
+import { getSettings } from 'backend/shared/settings';
+import { isFromToday } from 'backend/shared/format';
 
 const TEST_COUPON = 'TEST10';
 // Rows with this address are made by test4 only, and only they are removed.
