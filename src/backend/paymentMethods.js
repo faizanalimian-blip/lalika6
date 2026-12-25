@@ -1,6 +1,6 @@
 // The offline payment methods, shared by the booking, the payment confirmation and the e-mails.
-// Card payment (Systempay) is not a method a booking is created with: it is another way to pay an open booking,
-// offered on the payment page when the Systempay secrets are set (see systempayConfig.js).
+// Card payment (Systempay) is an online method: offered in the booking form and on the balance page only when the
+// Systempay secrets are set (see systempayConfig.js). Caroline never records it by hand.
 export const OFFLINE_METHODS = ['transfer', 'cheque', 'ancv', 'eusko', 'cash'];
 
 export const ONLINE_METHODS = ['card'];
@@ -40,7 +40,12 @@ export const FALLBACK_INSTRUCTIONS = 'Lilika vous communique très prochainement
 // With a RIB uploaded, a transfer needs no "we will contact you": the customer downloads the RIB.
 export const RIB_INSTRUCTIONS = 'Indiquez votre référence de réservation en libellé du virement.';
 
+export const CARD_INSTRUCTIONS = 'Vous payez tout de suite en ligne, sur une page sécurisée.';
+
 export function instructionsFor(settings, method) {
+  if (method === 'card') {
+    return CARD_INSTRUCTIONS;
+  }
   const own = settings[INSTRUCTION_KEYS[method]];
   if (own) {
     return own;

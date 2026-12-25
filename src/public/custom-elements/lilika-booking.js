@@ -560,7 +560,8 @@ class LilikaBooking extends HTMLElement {
   }
 
   _navigate(to) {
-    debug('asking the page to go to', JSON.stringify(to));
+    // The part after "?" can hold the customer's secret key: it is never logged.
+    debug('asking the page to go to', String(to).split('?')[0]);
     this.dispatchEvent(new CustomEvent('navigate', { detail: { to }, bubbles: true, composed: true }));
   }
 
@@ -1055,7 +1056,7 @@ class LilikaBooking extends HTMLElement {
     }
     html += `<p class="notice error" id="stepError" role="alert" hidden></p>
       <div class="nav"><button type="button" class="btn ghost" data-action="to-registration">← Retour</button>
-        <button type="button" class="btn" data-action="submit" id="submitButton"${methods.length ? '' : ' disabled'}>Réserver ma place</button></div>`;
+        <button type="button" class="btn" data-action="submit" id="submitButton"${methods.length ? '' : ' disabled'}>${this._submitLabel()}</button></div>`;
     this._main.innerHTML = html;
     this._renderCoupon();
     this._renderInstructions();
@@ -1080,7 +1081,15 @@ class LilikaBooking extends HTMLElement {
       <p class="coupon-error" id="couponError" role="alert"${this._couponError ? '' : ' hidden'}>${esc(this._couponError)}</p></form>`;
   }
 
+  _submitLabel() {
+    return this._choice.method === 'card' ? 'Réserver et payer par carte' : 'Réserver ma place';
+  }
+
   _renderInstructions() {
+    const submit = this._root.getElementById('submitButton');
+    if (submit && !this._busy) {
+      submit.textContent = this._submitLabel();
+    }
     const box = this._root.getElementById('instructions');
     if (!box || !this._quote) {
       return;
@@ -1088,6 +1097,11 @@ class LilikaBooking extends HTMLElement {
     const method = this._config.methods.find((item) => item.value === this._choice.method);
     if (!method) {
       box.innerHTML = '';
+      return;
+    }
+    if (method.value === 'card') {
+      box.innerHTML = `<div class="offline-box"><h4>${esc(method.label)} : ${esc(this._quote.display.dueNow)}</h4>
+        <p>${esc(method.instructions)}</p><p>Votre place est confirmée dès que le paiement est accepté.</p></div>`;
       return;
     }
     box.innerHTML = `<div class="offline-box"><h4>${esc(method.label)} : ${esc(this._quote.display.dueNow)}</h4>
@@ -1132,10 +1146,14 @@ class LilikaBooking extends HTMLElement {
       this._result = result;
       this._busy = false;
       this._goTo(5);
+      if (result.payUrl) {
+        // The card page opens by itself; the button on this screen is there in case it does not.
+        this._navigate(result.payUrl);
+      }
     } catch (error) {
       this._busy = false;
       button.disabled = false;
-      button.textContent = 'Réserver ma place';
+      button.textContent = this._submitLabel();
       this._showStepError(this._errorText(error));
       if (this._errorText(error).startsWith('Le prix vient de changer')) {
         this._requestQuote();
@@ -1154,6 +1172,7 @@ class LilikaBooking extends HTMLElement {
     const first = (this._people[0] && this._people[0].firstName) || '';
     const d = result.display;
     const hasBalance = Boolean(d.balanceDate);
+    const byCard = Boolean(result.payUrl);
     const docLinks =
       linkButton(result.document && result.document.url, result.document && result.document.label) +
       linkButton(result.infoUrl, 'Fiche technique, CGV et assurances', 'secondary');
@@ -1162,7 +1181,12 @@ class LilikaBooking extends HTMLElement {
         <h2 tabindex="-1" data-focus>Place réservée${first ? `, ${esc(first)}` : ''} !</h2>
         <p class="sub" style="margin-bottom:0">Votre place pour <strong>${esc(result.tripTitle)}</strong> est bloquée jusqu'au ${esc(result.holdUntilText)}, en attente de votre règlement.</p>
         <span class="ref">Réservation ${esc(result.reference)}</span>
-        <p class="hint">Indiquez cette référence lors de votre règlement.</p></div>
+        ${
+          byCard
+            ? `<p class="hint">La page de paiement sécurisé s'ouvre. Si rien ne se passe, utilisez ce bouton.</p>
+        <button type="button" class="btn" data-action="pay" style="margin-top:12px">Payer ${esc(d.dueNow)} par carte</button>`
+            : '<p class="hint">Indiquez cette référence lors de votre règlement.</p>'
+        }</div>
       <div class="boxes"><div class="box"><h4>Récapitulatif</h4><div class="sum-rows">
           <div class="sum-row"><span>Dates</span><span>${esc(result.dates)}</span></div>
           ${option ? `<div class="sum-row"><span>Formule</span><span>${esc(option.label)}</span></div>` : ''}
@@ -1266,6 +1290,8 @@ class LilikaBooking extends HTMLElement {
       this._couponError = '';
       this._showStepError('');
       this._requestQuote();
+    } else if (action === 'pay') {
+      if (this._result && this._result.payUrl) this._navigate(this._result.payUrl);
     } else if (action === 'join-waitlist') {
       this._joinWaitlist();
     }

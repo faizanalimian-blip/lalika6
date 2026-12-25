@@ -37,6 +37,14 @@ const ACTIONS = {
   joinWaitlist: (payload) => joinWaitlist(payload)
 };
 
+// On the test site (?rc=test-site) the next page must be opened on the test site too.
+function keepTestSite(target) {
+  if (!target.startsWith('/') || safe(() => wixLocation.query.rc, '') !== 'test-site') {
+    return target;
+  }
+  return target + (target.includes('?') ? '&' : '?') + 'rc=test-site';
+}
+
 export function initBookingPage($w) {
   debug('page ready | address:', safe(() => wixLocation.url), '| trip in the address:', JSON.stringify(safe(() => wixLocation.query.trip, '')));
   const element = $w(ELEMENT_ID);
@@ -89,9 +97,10 @@ export function initBookingPage($w) {
 
   element.on('navigate', (event) => {
     const target = event.detail && event.detail.to;
-    debug('the element asks to go to', JSON.stringify(target));
+    // The part after "?" can hold the customer's secret key: it is never logged.
+    debug('the element asks to go to', String(target || '').split('?')[0]);
     if (target) {
-      wixLocation.to(target);
+      wixLocation.to(keepTestSite(String(target)));
     }
   });
 

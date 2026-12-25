@@ -3,7 +3,7 @@
 // the booking is already saved in the CMS before any e-mail is tried.
 import { contacts, triggeredEmails } from 'wix-crm-backend';
 import { formatDateRange, formatLongDate, formatMoney, toWebUrl } from 'backend/format';
-import { balancePath, ensureBalanceKey } from 'backend/balance';
+import { balancePath, payPath, ensureBalanceKey } from 'backend/balance';
 import { METHOD_IN_SENTENCE, METHOD_LABELS, instructionsWithDocument } from 'backend/paymentMethods';
 
 // The ID given to each triggered email in Wix must match this table (email-templates/README.md).
@@ -209,7 +209,10 @@ export function holdExpiringVariables({ booking, trip, lead, settings }) {
     dueNow: moneyLeft(booking.dueNow - booking.amountPaid),
     holdUntil: formatLongDate(booking.holdUntil),
     methodLabel: METHOD_LABELS[booking.paymentMethod] || '',
-    instructions: oneLine(instructionsWithDocument(settings, booking.paymentMethod))
+    instructions:
+      booking.paymentMethod === 'card' && booking.balanceKey
+        ? `Payez en ligne par carte : ${SITE_URL}${payPath(booking.reference, booking.balanceKey)}`
+        : oneLine(instructionsWithDocument(settings, booking.paymentMethod))
   };
 }
 
@@ -244,7 +247,8 @@ export async function sendHoldExpiredEmail(details) {
 
 /** Variables of "lilika_balance_reminder": the balance is due soon. */
 export function balanceReminderVariables({ booking, trip, lead, balanceUrl }) {
-  const how = METHOD_IN_SENTENCE[booking.paymentMethod];
+  // The link of the e-mail already offers the card.
+  const how = booking.paymentMethod === 'card' ? '' : METHOD_IN_SENTENCE[booking.paymentMethod];
   return {
     firstName: lead.firstName,
     reference: booking.reference,

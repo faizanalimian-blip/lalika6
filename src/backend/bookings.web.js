@@ -13,8 +13,10 @@ import {
   syncPlacesBooked
 } from 'backend/places';
 import { getSettings } from 'backend/settings';
+import { isCardReady } from 'backend/systempayConfig';
+import { payPath, secureToken } from 'backend/balance';
 import { METHOD_LABELS, OFFLINE_METHODS, documentFor, instructionsFor, instructionsWithDocument } from 'backend/paymentMethods';
-import { sendBookingCreatedEmails } from 'backend/emails';
+import { SITE_URL, sendBookingCreatedEmails } from 'backend/emails';
 
 // Collections (see CMS_SCHEMA.md): Trips, TripOptions, Insurances, Bookings, Participants.
 const TRIPS = 'Trips';
@@ -28,8 +30,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PRICE_CHANGED = 'Le prix vient de changer. Vérifiez le nouveau montant, puis validez à nouveau.';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function allowedMethods(settings) {
-  return OFFLINE_METHODS.filter((method) => settings.enabledMethods.includes(method));
+// Card first, and only when Systempay is ready; then the offline methods Caroline switched on.
+async function allowedMethods(settings) {
+  const offline = OFFLINE_METHODS.filter((method) => settings.enabledMethods.includes(method));
+  return (await isCardReady()) ? ['card', ...offline] : offline;
 }
 
 async function toDownloadUrl(file) {
@@ -65,6 +69,7 @@ export const getBookingConfig = webMethod(Permissions.Anyone, async (slug) => {
   ]);
   const [liveTrip] = await withLivePlaces([trip]);
   const placesLeft = getPlacesLeft(liveTrip);
+  const methods = await allowedMethods(settings);
 
   const insurances = await Promise.all(
     insurancesResult.items.map(async (insurance) => ({
@@ -97,7 +102,7 @@ export const getBookingConfig = webMethod(Permissions.Anyone, async (slug) => {
     })),
     insurances,
     maxParticipants: Math.min(Number(settings.maxParticipantsPerBooking), placesLeft),
-    methods: allowedMethods(settings).map((value) => ({
+    methods: methods.map((value) => ({
       value,
       label: METHOD_LABELS[value],
       instructions: instructionsFor(settings, value),
@@ -216,8 +221,9 @@ async function cancelBooking(booking, reason) {
 }
 
 /**
- * Creates an offline booking: the price is recalculated here, the places are held for
- * holdDays, and Caroline confirms the payment from her dashboard.
+ * Creates a booking: the price is recalculated here and the places are held for holdDays.
+ * Offline methods: Caroline confirms the payment from her dashboard.
+ * Card: the answer carries payUrl, the customer's own card page, and Systempay confirms the payment.
  *
  * Two people booking the last place at the same moment: both bookings are saved, then every
  * booking checks whether it still fits counting the older ones first. The newest one that
@@ -227,7 +233,7 @@ export const createBooking = webMethod(Permissions.Anyone, async (payload = {}) 
   const people = (Array.isArray(payload.participants) ? payload.participants.slice(0, 50) : []).map(cleanPerson);
   const context = await loadBookingContext(payload, { email: people.length ? people[0].email : '' });
   const { trip, option, insurance, settings } = context;
-  const methods = allowedMethods(settings);
+  const methods = await allowedMethods(settings);
 
   const quote = calculateQuote({
     ...context,
@@ -290,6 +296,10 @@ export const createBooking = webMethod(Permissions.Anyone, async (payload = {}) 
   if (quote.couponCode) {
     bookingData.discountCode = quote.couponCode;
   }
+  if (payload.paymentMethod === 'card') {
+    // The card page opens with the booking's secret key. It is made before anything is saved: no key, no booking.
+    bookingData.balanceKey = secureToken();
+  }
   const booking = await wixData.insert(BOOKINGS, bookingData, { suppressAuth: true });
 
   // Does it still fit, counting the manual places and the older bookings first?
@@ -336,6 +346,7 @@ export const createBooking = webMethod(Permissions.Anyone, async (payload = {}) 
   await syncPlacesBooked(trip._id);
 
   const method = payload.paymentMethod;
+  const payUrl = method === 'card' ? payPath(reference, bookingData.balanceKey) : '';
   await sendBookingCreatedEmails({
     reference,
     trip,
@@ -344,7 +355,8 @@ export const createBooking = webMethod(Permissions.Anyone, async (payload = {}) 
     quote,
     people,
     methodLabel: METHOD_LABELS[method],
-    instructions: instructionsWithDocument(settings, method),
+    // A customer who closes the card page can come back to it from the e-mail.
+    instructions: payUrl ? `Payez en ligne par carte : ${SITE_URL}${payUrl}` : instructionsWithDocument(settings, method),
     holdUntil,
     holdDays: Number(settings.holdDays)
   });
@@ -359,6 +371,7 @@ export const createBooking = webMethod(Permissions.Anyone, async (payload = {}) 
     methodLabel: METHOD_LABELS[method],
     instructions: instructionsFor(settings, method),
     document: documentFor(settings, method),
+    payUrl,
     infoUrl: toWebUrl(trip.detailPageUrl),
     holdDays: Number(settings.holdDays),
     holdUntilText: formatLongDate(holdUntil),

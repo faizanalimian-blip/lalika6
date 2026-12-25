@@ -36,6 +36,8 @@ const CONFIRM_DELAY_MS = 4000;
 const CONFIRM_TRIES = 8;
 const INVALID_PREFIX = "Ce lien n'est pas valide";
 const BALANCE_PATH = '/solde';
+// On the test site (?rc=test-site) the next page must be opened on the test site too.
+const keepTestSite = (path) => (path && /[?&]rc=test-site(&|$)/.test(window.location.search) ? `${path}&rc=test-site` : path);
 // Only the Systempay server may give a script to this page.
 const TRUSTED_ASSET = /^https:\/\/static\.systempay\.fr\/static\/js\/krypton-client\/V4\.0\/[A-Za-z0-9_./-]+$/;
 
@@ -560,7 +562,7 @@ class LilikaPay extends HTMLElement {
 
   _backLink() {
     const href = `${BALANCE_PATH}?ref=${encodeURIComponent(this._reference || '')}&key=${encodeURIComponent(this._key || '')}`;
-    return `<a class="lk-btn lk-secondary" href="${esc(href)}">Retour à ma réservation</a>`;
+    return `<a class="lk-btn lk-secondary" href="${esc(keepTestSite(href))}">Retour à ma réservation</a>`;
   }
 
   _showMessage(title, text, isError = false, retry = false, back = false) {

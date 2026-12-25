@@ -38,6 +38,8 @@ function esc(value) {
 const safeHref = (url) => (typeof url === 'string' && /^https?:\/\/\S+$/i.test(url.trim()) ? url.trim() : '');
 // The card payment page of the same site: a path like /payer?ref=...&key=..., never another address.
 const safePath = (url) => (typeof url === 'string' && /^\/[A-Za-z0-9_-]+\?[A-Za-z0-9_=&%.-]+$/.test(url.trim()) ? url.trim() : '');
+// On the test site (?rc=test-site) the next page must be opened on the test site too.
+const keepTestSite = (path) => (path && /[?&]rc=test-site(&|$)/.test(window.location.search) ? `${path}&rc=test-site` : path);
 const plural = (count, one, many) => `${count} ${count > 1 ? many : one}`;
 
 // Browsers ignore @font-face inside a shadow root, so the fonts are linked once in the page head.
@@ -425,7 +427,7 @@ class LilikaBalance extends HTMLElement {
         ? `<div class="panel">
         <h3>Payer en ligne</h3>
         <p>Réglez ${esc(data.toPayText)} dès maintenant par carte bancaire, en toute sécurité.</p>
-        <a class="btn card" href="${esc(safePath(data.payUrl))}">Payer ${esc(data.toPayText)} par carte</a>
+        <a class="btn card" href="${esc(keepTestSite(safePath(data.payUrl)))}">Payer ${esc(data.toPayText)} par carte</a>
         <p class="hint">Nous vous écrivons dès que le paiement est enregistré.</p>
       </div>`
         : '';

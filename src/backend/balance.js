@@ -126,7 +126,8 @@ export async function loadBalanceView(request = {}) {
 
   const state = stateOf(booking);
   const [trip, lead, settings] = await Promise.all([getRow(TRIPS, idOf(booking.trip)), getLead(booking), getSettings()]);
-  const method = booking.paymentMethod;
+  // The card has its own button on the page: a booking made by card shows the transfer as the other way to pay.
+  const method = booking.paymentMethod === 'card' ? 'transfer' : booking.paymentMethod;
   const owes = state === 'balance' || state === 'deposit';
   const view = {
     state,

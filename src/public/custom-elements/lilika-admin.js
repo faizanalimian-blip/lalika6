@@ -64,6 +64,7 @@ const TABS = [
 const PAGE_SIZES = [10, 20, 50, 100];
 const DEFAULT_PAGE_SIZE = 20;
 const METHOD_FIELD_LABELS = {
+  card: 'Carte bancaire',
   transfer: 'Virement',
   cheque: 'Chèque',
   ancv: 'Chèques-vacances ANCV',
@@ -114,6 +115,7 @@ const EN = {
   'Réglée': 'Paid',
   'Annulée': 'Cancelled',
   'Expirée': 'Expired',
+  'Carte bancaire': 'Credit card',
   'Virement': 'Bank transfer',
   'Chèque': 'Cheque',
   'Chèques-vacances ANCV': 'ANCV holiday vouchers',
