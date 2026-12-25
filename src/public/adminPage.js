@@ -30,7 +30,7 @@ const ELEMENT_ID = '#lilikaAdmin';
 // Only action names are logged, never what a customer typed. Set DEBUG to false to silence them.
 const DEBUG = true;
 // Tells which version of the code runs on the test site. Change it when the code changes.
-const BUILD = '2026-12-19 trips+insurance+debug';
+const BUILD = '2026-12-25 dashboard methods fix';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // What was asked or answered, without the content: field names, yes/no, numbers, sizes of lists and texts.
 function describe(value) {

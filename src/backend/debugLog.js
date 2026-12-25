@@ -5,7 +5,7 @@
 // Every other text is only shown as text(<length>). Set DEBUG to false to silence everything here.
 // The version stamp tells which code is running on the test site: change it when the code changes.
 export const DEBUG = true;
-export const BUILD = '2026-12-19 trips+insurance+debug';
+export const BUILD = '2026-12-25 dashboard methods fix';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Words that are safe to show in full (never something a person typed).

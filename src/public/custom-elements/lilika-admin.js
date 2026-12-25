@@ -15,7 +15,7 @@ const TAG = 'lilika-admin';
 // Never logs what a customer typed, nor the content of an answer. Set DEBUG to false to silence them.
 const DEBUG = true;
 // Tells which version of the code runs on the test site. Change it when the code changes.
-const BUILD = '2026-12-19 trips+insurance+debug';
+const BUILD = '2026-12-25 dashboard methods fix';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // What a clicked button or a sent form carries, for the debug lines: ids and small codes, never a typed text.
 const SAFE_DATA = ['tab', 'lang', 'i', 'kind', 'page', 'size', 'status', 'trip'];
