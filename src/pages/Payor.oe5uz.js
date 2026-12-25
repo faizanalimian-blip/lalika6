@@ -1,10 +1,6 @@
-// API Reference: https://www.wix.com/velo/reference/api-overview/introduction
-// “Hello, World!” Example: https://learn-code.wix.com/en/article/hello-world
+import { initPayPage } from 'public/payPage.js';
 
+// Card payment page (/payer?ref=...&key=...). Custom element: tag `lilika-pay`, ID `lilikaPay`.
 $w.onReady(function () {
-    // Write your JavaScript here
-
-    // To select an element by ID use: $w('#elementID')
-
-    // Click 'Preview' to run your code
+  initPayPage($w);
 });
